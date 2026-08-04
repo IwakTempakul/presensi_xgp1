@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Absensi HP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family: "Comic Sans MS", "Segoe UI", sans-serif;
+    background: #fefefe;
+    background-image:
+      linear-gradient(to right, #ffdddd 38px, transparent 38px),
+      repeating-linear-gradient(to bottom, #fefefe, #fefefe 27px, #cce4ff 28px);
+    padding: 10px;
+    color:#111;
+  }
+  h1{text-align: center; font-size: 18px; margin: 8px 0 4px; color: #0d47a1;}
+.info{text-align:center; margin-bottom:12px; font-size:14px; font-weight:bold; cursor:pointer;}
+  input[type=date]{position:absolute; opacity:0; width:0; height:0;}
+  table{width: 100%; border-collapse: collapse; font-size: 14px; background: transparent;}
+  thead{background: rgba(25, 118, 210, 0.9); color: white; position: sticky; top: 0; z-index: 2;}
+  th, td{padding: 6px 4px; border: none; text-align: left; line-height: 28px;}
+  th{text-align:center; font-size:12px}
+  td:nth-child(1){width:32px; text-align:center; font-weight:bold}
+  td:nth-child(2){font-weight:500; transition: all 0.2s; border-radius:4px; padding-left:4px;}
+  td:nth-child(3){font-size:11px; color:#444}
+  td:nth-child(4){width:60px; text-align:center}
+
+.absen{display:inline-block; width:42px; height:28px; border:2px solid #1976d2; border-radius:6px; text-align:center; line-height:24px; font-weight:bold; font-size:15px; cursor:pointer; user-select:none; background: rgba(255,255,255,0.8); transition: background 0.1s;}
+.absen:active{transform:scale(0.9)}
+.absen.hold{background:#00c85333}
+
+.absen.cek{color:#00c853; border-color:#00c853}
+.absen.s{color:#f9a825; border-color:#f9a825}
+.absen.i{color:#ff8c00; border-color:#ff8c00}
+.absen.a{color:#ff0000; border-color:#ff0000}
+
+.nama.cek{color:#00c853}
+.nama.s{color:#f9a825}
+.nama.i{color:#ff8c00}
+.nama.a{color:#ff0000}
+
+@keyframes kedip{
+ 0%, 100% { background: rgba(255,255,0,0.3); }
+ 50% { background: rgba(255,0,0,0.4); }
+}
+.nama.panggil{
+  font-weight: bold;
+  animation: kedip 0.8s infinite;
+}
+
+.footer{margin-top:15px; display:flex; gap:8px; position: sticky; bottom: 0; background: rgba(254,254,254,0.9); padding: 8px 0; flex-wrap:wrap;}
+  button{flex:1; min-width:120px; padding:12px; border:none; border-radius:8px; background:#1976d2; color:white; font-weight:bold; font-size:14px; cursor:pointer;}
+  button.clear{background:#757575}
+  button.save{background:#2e7d32}
+  button.wa{background:#25d366}
+.container{padding-bottom:80px}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>DAFTAR HADIR</h1>
+  <div class="info" onclick="document.getElementById('tanggal').click()">
+    <span id="hariIni"></span>,
+    <span id="tanggalIndo"></span>
+    <input type="date" id="tanggal" onchange="updateHari()">
+  </div>
+
+  <table id="tabelAbsen">
+    <thead>
+      <tr>
+        <th>No</th>
+        <th>Nama</th>
+        <th>NISN</th>
+        <th>K</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="footer">
+    <button class="clear" onclick="resetAbsen()">Reset</button>
+    <button class="button save" onclick="simpanAbsen()">Simpan CSV</button>
+    <button class="wa" onclick="kirimWA()">Kirim Laporan Ke Wali Kelas</button>
+  </div>
+</div>
+
+<script>
+const siswa = [
+  {nama:"Adelia Nur Syfa", nisn:"0108926252", nis:""},
+  {nama:"Aldy Pratama", nisn:"3117417157", nis:""},
+  {nama:"Angga Ramadinata", nisn:"0114012051", nis:""},
+  {nama:"Aprijal", nisn:"0108841401", nis:""},
+  {nama:"Asfikar", nisn:"0108119753", nis:""},
+  {nama:"Davit Nurdin Setiawan", nisn:"0116513969", nis:""},
+  {nama:"Dwi Salsabila", nisn:"0113002403", nis:""},
+  {nama:"Dzakiyah Adelia Al Ghifari", nisn:"0111702068", nis:""},
+  {nama:"Gabriel Boby Christiano", nisn:"0109949007", nis:""},
+  {nama:"Galih Fabian", nisn:"0112245235", nis:""},
+  {nama:"Gea Aurora Nyo", nisn:"0116457700", nis:""},
+  {nama:"Geisha Amanda", nisn:"3109267907", nis:""},
+  {nama:"Habbi Diansah", nisn:"0107129485", nis:""},
+  {nama:"Hafiizh Dzakiy", nisn:"0119233265", nis:""},
+  {nama:"Idhar Wahyu Kalmansyah", nisn:"0112235925", nis:""},
+  {nama:"Jesyen Perdamaian Harefa", nisn:"0109239587", nis:""},
+  {nama:"Jihan Ulfah Talita", nisn:"0112864999", nis:""},
+  {nama:"Lintang Kusuma Wardani", nisn:"0103830909", nis:""},
+  {nama:"Lutgardis Felisno Raja", nisn:"0115864062", nis:""},
+  {nama:"Meira Ivana Madeline Sinurat", nisn:"0102215564", nis:""},
+  {nama:"Muhamad Rizqy", nisn:"0109900760", nis:""},
+  {nama:"Muhammad Agil Furqon", nisn:"01087744870", nis:""},
+  {nama:"Muhammad Bagas Maulana", nisn:"3115574553", nis:""},
+  {nama:"Muhammad Daffa Juliarahman", nisn:"0102922249", nis:""},
+  {nama:"Muhammad Reza Adittiya", nisn:"0106320582", nis:""},
+  {nama:"Muhammad Rifki Alfarikhi", nisn:"0096471044", nis:""},
+  {nama:"Muhammad Syawal Abdul Razaaq", nisn:"0107764652", nis:""},
+  {nama:"Raihan Satria Irawan", nisn:"0114567807", nis:""},
+  {nama:"Rava Javas Nakarya", nisn:"0108936174", nis:""},
+  {nama:"Revalina Putri", nisn:"0094536881", nis:""},
+  {nama:"Risky Rasya Aditya", nisn:"3101908825", nis:""},
+  {nama:"Sabrina Pingkan Rahmadani", nisn:"0109439122", nis:""},
+  {nama:"Sebastian Juan Liubana", nisn:"0107408471", nis:""},
+  {nama:"Septian Alviansyah", nisn:"0106330787", nis:""},
+  {nama:"Serly Dwi Aditia", nisn:"0108763675", nis:""},
+  {nama:"Yusuf Wilis Pinilih", nisn:"0119511837", nis:""}
+];
+
+const namaHari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const namaBulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+
+const statusList = ["", "✓", "S", "I", "A"];
+const classList = ["", "cek", "s", "i", "a"];
+const tbody = document.querySelector("#tabelAbsen tbody");
+const NO_WA_TUJUAN = "6285299884435"; // 085299884435
+
+let holdTimer = null;
+let holdActive = false;
+
+function formatTanggalIndo(tglString){
+  if(!tglString) return "-";
+  let tgl = new Date(tglString);
+  let tanggal = tgl.getDate();
+  let bulan = namaBulan[tgl.getMonth()];
+  let tahun = tgl.getFullYear();
+  return `${tanggal} ${bulan} ${tahun}`;
+}
+
+function updateHari(){
+  let tglRaw = document.getElementById("tanggal").value;
+  let tgl = new Date(tglRaw);
+  document.getElementById("hariIni").innerText = namaHari[tgl.getDay()];
+  document.getElementById("tanggalIndo").innerText = formatTanggalIndo(tglRaw);
+}
+function renderTabel(){
+  tbody.innerHTML = "";
+  siswa.forEach((s, i)=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${i+1}</td>
+      <td class="nama" id="nama-${i}">${s.nama}</td>
+      <td>${s.nisn}</td>
+      <td><div class="absen" data-index="${i}"></div></td>
+    `;
+    tbody.appendChild(tr);
+  });
+
+  document.querySelectorAll(".absen").forEach(el=>{
+    el.addEventListener("mousedown", startHold);
+    el.addEventListener("mouseup", endHold);
+    el.addEventListener("mouseleave", endHold);
+    el.addEventListener("touchstart", startHold);
+    el.addEventListener("touchend", endHold);
+    el.addEventListener("click", (e)=>{ if(!holdActive) toggleAbsen(e.target) });
+  });
+
+  updateYangDipanggil();
+}
+
+function startHold(e){
+  holdActive = false;
+  let el = e.target;
+  el.classList.add("hold");
+  holdTimer = setTimeout(()=>{
+    holdActive = true;
+    isiYangKosong();
+    el.classList.remove("hold");
+  }, 1000);
+}
+
+function endHold(e){
+  clearTimeout(holdTimer);
+  e.target.classList.remove("hold");
+}
+
+function isiYangKosong(){
+  document.querySelectorAll(".absen").forEach((el, i)=>{
+    if(el.innerText === ""){
+      el.innerText = "✓";
+      el.className = "absen cek";
+      document.getElementById(`nama-${i}`).className = "nama cek";
+    }
+  });
+  updateYangDipanggil();
+}
+
+function toggleAbsen(el){
+  let idx = parseInt(el.dataset.index);
+  let current = el.innerText;
+  let currentIndex = statusList.indexOf(current);
+  let nextIndex = (currentIndex + 1) % statusList.length;
+
+  el.innerText = statusList[nextIndex];
+  el.className = "absen " + classList[nextIndex];
+
+  let namaEl = document.getElementById(`nama-${idx}`);
+  namaEl.className = "nama " + classList[nextIndex];
+
+  updateYangDipanggil();
+}
+
+function updateYangDipanggil(){
+  document.querySelectorAll(".nama").forEach(el=>{el.classList.remove("panggil");});
+  let absenEls = document.querySelectorAll(".absen");
+  for(let i=0; i<absenEls.length; i++){
+    if(absenEls[i].innerText === ""){
+      document.getElementById(`nama-${i}`).classList.add("panggil");
+      break;
+    }
+  }
+}
+
+function kirimWA(){
+  let tanggalRaw = document.getElementById("tanggal").value;
+  let tanggal = formatTanggalIndo(tanggalRaw);
+  let hari = document.getElementById("hariIni").innerText;
+  let listA = [], listI = [], listS = [];
+
+  document.querySelectorAll("#tabelAbsen tbody tr").forEach((tr,i)=>{
+    let ket = tr.querySelector(".absen").innerText;
+    if(ket === "A") listA.push(`${i+1}. ${siswa[i].nama}`);
+    if(ket === "I") listI.push(`${i+1}. ${siswa[i].nama}`);
+    if(ket === "S") listS.push(`${i+1}. ${siswa[i].nama}`);
+  });
+
+  let pesan = `*LAPORAN ABSENSI*\nHari: ${hari}\nTanggal: ${tanggal}\n\n`;
+
+  if(listA.length === 0 && listI.length === 0 && listS.length === 0) {
+    pesan += `Hadir semua. ✅`;
+  } else {
+    if(listA.length > 0) pesan += `*ALPHA (${listA.length})*\n${listA.join("\n")}\n\n`;
+    if(listI.length > 0) pesan += `*IZIN (${listI.length})*\n${listI.join("\n")}\n\n`;
+    if(listS.length > 0) pesan += `*SAKIT (${listS.length})*\n${listS.join("\n")}\n\n`;
+    pesan += `Total Tidak Hadir: ${listA.length + listI.length + listS.length}`;
+  }
+
+  let url = `https://wa.me/${NO_WA_TUJUAN}?text=${encodeURIComponent(pesan)}`;
+  window.open(url, "_blank");
+}
+
+function resetAbsen(){
+  if(confirm("Reset semua absensi?")){
+    document.querySelectorAll(".absen").forEach(el=>{el.innerText = ""; el.className = "absen";});
+    document.querySelectorAll(".nama").forEach(el=>{el.className = "nama";});
+    updateYangDipanggil();
+  }
+}
+function simpanAbsen(){
+  let tanggalRaw = document.getElementById("tanggal").value || "tanpa-tanggal";
+  let tanggal = formatTanggalIndo(tanggalRaw);
+  let hari = document.getElementById("hariIni").innerText;
+  let csv = `Hari,${hari}\nTanggal,${tanggal}\n\nNo,Nama,NISN,NIS,Keterangan\n`;
+  document.querySelectorAll("#tabelAbsen tbody tr").forEach((tr,i)=>{
+    let ket = tr.querySelector(".absen").innerText || "-";
+    csv += `${i+1},"${siswa[i].nama}",${siswa[i].nisn},${siswa[i].nis},${ket}\n`;
+  });
+  let blob = new Blob([csv], {type: "text/csv;charset=utf-8;"});
+  let link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `Absensi_${hari}_${tanggalRaw}.csv`;
+  link.click();
+}
+document.getElementById("tanggal").valueAsDate = new Date();
+updateHari();
+renderTabel();
+</script>
+</body>
+</html>
